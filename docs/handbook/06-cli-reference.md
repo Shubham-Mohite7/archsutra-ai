@@ -51,7 +51,7 @@ archsutra <command> [path] [options]
 | Option | Applies to | Meaning |
 |---|---|---|
 | `--json` | most | Machine-readable output |
-| `--format <md\|html>` | `audit`, `map` | Stdout format when not writing files (default `md`). Ignored for the file set: `--output` always writes both |
+| `--format <md\|html>` | `audit`, `map` | Stdout format when not writing files (default `md`). Ignored for the file set: `--output` always writes both. For SARIF (`findings.sarif`), use `export` or `audit --output` rather than `--format sarif` |
 | `--dry-run` | `audit`, `map`, `export`, `html`, `install`, `uninstall` | Show what would change; write nothing |
 | `--output <dir>` | `audit`, `map`, `export` | Directory inside the project (`export` default `docs/architecture`). `audit` writes the full set; `map` writes the current-state pair. Paths that escape the project are rejected |
 | `--output <file.html>` | `html` | Destination HTML file. Default is the Markdown path with `.html` |
