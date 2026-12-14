@@ -227,6 +227,11 @@ test('every CI/CD rule has a must-fire sample and the safe form stays silent', (
   quiet('Dockerfile', 'FROM node:22\nCOPY . /app', 'AS-DK-003', { dockerignore: ['.env', '.git'] });
   fire('Dockerfile', 'FROM debian:12\nRUN apt-get update && \\\n    apt-get install -y curl', 'AS-DK-004');
   quiet('Dockerfile', 'FROM debian:12\nRUN apt-get install -y curl=7.88.1-10', 'AS-DK-004');
+  fire('Dockerfile', 'FROM node:22\nCMD ["node", "server.js"]', 'AS-DK-005');
+  fire('Dockerfile', 'FROM node:22 AS builder\nHEALTHCHECK CMD true\nFROM node:22-slim\nCMD ["node", "server.js"]', 'AS-DK-005');
+  quiet('Dockerfile', 'FROM node:22\nHEALTHCHECK CMD true\nCMD ["node", "server.js"]', 'AS-DK-005');
+  quiet('Dockerfile', 'FROM node:22\nHEALTHCHECK NONE\nCMD ["node", "server.js"]', 'AS-DK-005');
+  quiet('Dockerfile', 'FROM node:22 AS builder\nFROM node:22-slim\nHEALTHCHECK CMD true\nCMD ["node", "server.js"]', 'AS-DK-005');
   fire('Dockerfile', 'FROM node:22\nCMD node server.js', 'AS-DK-006');
   quiet('Dockerfile', 'FROM node:22\nCMD ["node", "server.js"]', 'AS-DK-006');
   fire('Dockerfile', 'FROM node:22\nRUN curl -sSL https://x | sh', 'AS-CI-009');
@@ -248,7 +253,26 @@ test('every CI/CD rule has a must-fire sample and the safe form stays silent', (
   const drafts = cicdDrafts(byRule);
   assert.equal(drafts.length, 1);
   assert.equal(drafts[0].rule, 'AS-DK-005');
+  assert.equal(drafts[0].severity, 'info');
   assert.ok(Object.keys(CICD_RULES).length >= 26);
+});
+
+test('AS-DK-005 reports info when Dockerfile lacks HEALTHCHECK and stays quiet when present or in devcontainer', async () => {
+  const tp = await project({
+    Dockerfile: 'FROM node:22-alpine\nUSER node\nCMD ["node", "server.js"]\n',
+  });
+  const tpRes = await runAudit(tp);
+  const finding = tpRes.findings.find((f) => f.rule === 'AS-DK-005');
+  assert.ok(finding, 'AS-DK-005 should fire on Dockerfile without HEALTHCHECK');
+  assert.equal(finding.severity, 'info');
+  assert.equal(finding.evidence[0].path, 'Dockerfile');
+
+  const fp = await project({
+    Dockerfile: 'FROM node:22-alpine\nUSER node\nHEALTHCHECK CMD true\nCMD ["node", "server.js"]\n',
+    '.devcontainer/Dockerfile': 'FROM node:22-alpine\n',
+  });
+  const fpRes = await runAudit(fp);
+  assert.equal(fpRes.findings.some((f) => f.rule === 'AS-DK-005'), false);
 });
 
 test('lockfile parsers survive hostile input', () => {

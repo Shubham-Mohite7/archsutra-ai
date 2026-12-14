@@ -171,6 +171,7 @@ export const CICD_RULES: Record<string, RuleInfo> = {
     title: 'Dockerfile has no HEALTHCHECK', severity: 'info', confidence: 'low', cwe: 'CWE-754', owasp: 'A05:2021',
     impact: 'The orchestrator cannot tell a hung container from a healthy one.',
     fix: 'Add a HEALTHCHECK, or define a probe in the orchestrator.',
+    snippet: 'HEALTHCHECK --interval=30s --timeout=5s CMD curl -fsS http://localhost:8080/health || exit 1',
     caveats: 'Kubernetes probes make the Dockerfile instruction optional.',
     references: [],
   },
@@ -335,7 +336,7 @@ function scanDockerfile(rel: string, lines: string[], ctx: CicdContext): PackHit
   let health = false;
   let copyAll: number | undefined;
   let aptInstall: number | undefined;
-  let from = false;
+  let fromLine: number | undefined;
   // Join continuation lines so a RUN spread over several lines is one instruction.
   const instr: { n: number; text: string }[] = [];
   for (let i = 0; i < lines.length; i++) {
@@ -346,7 +347,11 @@ function scanDockerfile(rel: string, lines: string[], ctx: CicdContext): PackHit
   }
   for (const { n, text } of instr) {
     const t = text.trim();
-    if (/^FROM\s/i.test(t)) from = true;
+    // Only a HEALTHCHECK in the final build stage applies to the output image.
+    if (/^FROM\s/i.test(t)) {
+      fromLine = n;
+      health = false;
+    }
     if (/^ADD\s+(?:--\S+\s+)*https?:\/\//i.test(t)) add('AS-DK-001', n, t);
     if (/^RUN\s/i.test(t) && PIPE_SHELL.test(t)) add('AS-CI-009', n, t);
     const e = /^(?:ENV|ARG)\s+(\w*(?:PASSWORD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)\w*)(?:\s*=\s*|\s+)(\S+)/i.exec(t);
@@ -358,7 +363,7 @@ function scanDockerfile(rel: string, lines: string[], ctx: CicdContext): PackHit
   }
   if (copyAll !== undefined && !(ctx.dockerignore ?? []).some((l) => /^\/?\.env(?:\*|\.\*)?$|^\/?\.git\/?$|^\*\*\/\.env/.test(l.trim()))) add('AS-DK-003', copyAll, instr.find((x) => x.n === copyAll)?.text ?? 'COPY . .');
   if (aptInstall !== undefined) add('AS-DK-004', aptInstall, instr.find((x) => x.n === aptInstall)?.text ?? 'apt-get install');
-  if (from && !health) add('AS-DK-005', 1, 'no HEALTHCHECK instruction');
+  if (fromLine !== undefined && !health) add('AS-DK-005', fromLine, 'no HEALTHCHECK instruction');
   return hits;
 }
 
