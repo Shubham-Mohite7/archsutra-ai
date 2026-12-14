@@ -37,6 +37,13 @@ CI runs on Ubuntu and Windows. Use Node 20 or newer. macOS is not in CI.
 
 Avoid committing realistic secrets in fixtures. Build such strings at runtime inside tests (see `FAKE_AWS`), otherwise GitHub push protection may block the push.
 
+### 3b. Documenting suppressions and `.archsutraignore`
+
+When a finding is an accepted exception or a generated folder should not be scanned, prefer a narrow suppression over silencing a whole rule:
+
+- **Per-location exception (`.archsutra/suppress.json`):** Match by `fingerprint` or `rule` + `path`, include an `owner` and `expires` (`YYYY-MM-DD`) when temporary, and write a concrete `reason` explaining *why* it is safe or mitigated — for example: `"reason": "Dev fixture seed only; production config reads credentials from KMS"`. Verify with `archsutra suppressions .`.
+- **Whole-path exclusion (`.archsutraignore`):** Add one glob per line at the repo root and place a `#` comment above it stating why the path is excluded (for example, `# Vendor-generated parser output; regenerated from grammar.peg`). See [CLI reference § Suppressions](06-cli-reference.md#suppressions).
+
 ## 4. Add an agent role
 
 Copy an existing file in `agents/`. The standard (enforced by `archsutra verify .`):

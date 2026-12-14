@@ -215,16 +215,44 @@ npm install ./archsutra-ai-*.tgz --omit=dev --offline --ignore-scripts
 
 ## Suppressions
 
-`.archsutra/suppress.json` is an array. Each entry needs a `reason` and a `rule` or a `fingerprint`.
+Use `.archsutra/suppress.json` to silence reviewed findings per location, or `.archsutraignore` at the repository root to skip paths completely during file discovery.
+
+### `.archsutra/suppress.json`
+
+`.archsutra/suppress.json` is an array (or `{ "suppress": [ ... ] }`). Each entry needs a non-empty `reason` and at least one of `rule` or `fingerprint` (entries missing them are ignored):
 
 ```json
 [
-  { "rule": "AS-SEC-004", "path": "tools/**/*.js", "reason": "build scripts, constant input", "owner": "platform", "expires": "2027-06-30" },
-  { "fingerprint": "0123456789abcdef0123456789abcdef", "reason": "reviewed false positive" }
+  {
+    "rule": "AS-SEC-004",
+    "path": "tools/**/*.js",
+    "reason": "Build script passes constant commands only; no external input reaches child_process",
+    "owner": "platform",
+    "expires": "2027-06-30"
+  },
+  {
+    "fingerprint": "0123456789abcdef0123456789abcdef",
+    "reason": "Reviewed false positive: SHA-1 used for non-cryptographic cache key"
+  }
 ]
 ```
 
-A suppression hides only the locations it matches. Suppressed locations are counted in the report, listed in `findings.json` and marked `suppressions` in SARIF.
+A suppression hides only the locations it matches (by `fingerprint`, or by `rule` + `path` file, folder prefix, or glob). Entries with an `expires` date (`YYYY-MM-DD`) in the past are ignored. Suppressed locations are counted in the report, listed under `suppressed` in `findings.json`, and marked `suppressions` in SARIF.
+
+List active and expired entries any time:
+
+```bash
+archsutra suppressions .
+```
+
+### `.archsutraignore`
+
+Add a `.archsutraignore` file at the repository root (one glob per line, `#` comments allowed; `!` negations are ignored) to exclude generated or third-party paths from scanning altogether, the same way `--exclude` does:
+
+```gitignore
+# Generated OpenAPI client; reviewed in its upstream repository
+src/generated/**
+```
 
 ## Limits and coverage
 

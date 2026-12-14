@@ -91,12 +91,29 @@ npm install ./archsutra-ai-*.tgz --omit=dev --offline --ignore-scripts</code></p
 <h2 id="files-created-in-your-project">Files created in your project<a class="anchor" href="#files-created-in-your-project" aria-label="Link to this section">#</a></h2>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Table 6: Files created in your project"><table><thead><tr><th scope="col">Path</th><th scope="col">Created by</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td><code>.archsutra/install-manifest.json</code></td><td><code>install</code></td><td>hashes of installed files</td></tr><tr><td><code>.archsutra/backup/&lt;time&gt;/...</code></td><td><code>install --force</code></td><td>originals of overwritten files</td></tr><tr><td>host folders (<code>.claude/</code>, <code>.cursor/</code>, <code>.agents/</code>, <code>.github/</code>, <code>.gemini/</code>)</td><td><code>install</code></td><td>skills and agents</td></tr><tr><td><code>AGENTS.md</code> (managed block)</td><td><code>install --host codex</code></td><td>pointer to the skills</td></tr><tr><td><code>docs/architecture/*</code></td><td><code>audit --output</code>, <code>map --output</code>, <code>export</code>, <code>html</code></td><td>reports, each human page as <code>.md</code> and <code>.html</code></td></tr><tr><td><code>.archsutra/config.json</code></td><td><code>import-rules</code></td><td>forbidden boundaries copied from other tools. <code>--dry-run</code> writes nothing</td></tr></tbody></table></div>
 <h2 id="suppressions">Suppressions<a class="anchor" href="#suppressions" aria-label="Link to this section">#</a></h2>
-<p><code>.archsutra/suppress.json</code> is an array. Each entry needs a <code>reason</code> and a <code>rule</code> or a <code>fingerprint</code>.</p>
+<p>Use <code>.archsutra/suppress.json</code> to silence reviewed findings per location, or <code>.archsutraignore</code> at the repository root to skip paths completely during file discovery.</p>
+<h3 id="archsutrasuppressjson"><code>.archsutra/suppress.json</code><a class="anchor" href="#archsutrasuppressjson" aria-label="Link to this section">#</a></h3>
+<p><code>.archsutra/suppress.json</code> is an array (or <code>{ &quot;suppress&quot;: [ ... ] }</code>). Each entry needs a non-empty <code>reason</code> and at least one of <code>rule</code> or <code>fingerprint</code> (entries missing them are ignored):</p>
 <div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre tabindex="0"><code class="language-json">[
-  { &quot;rule&quot;: &quot;AS-SEC-004&quot;, &quot;path&quot;: &quot;tools/**/*.js&quot;, &quot;reason&quot;: &quot;build scripts, constant input&quot;, &quot;owner&quot;: &quot;platform&quot;, &quot;expires&quot;: &quot;2027-06-30&quot; },
-  { &quot;fingerprint&quot;: &quot;0123456789abcdef0123456789abcdef&quot;, &quot;reason&quot;: &quot;reviewed false positive&quot; }
+  {
+    &quot;rule&quot;: &quot;AS-SEC-004&quot;,
+    &quot;path&quot;: &quot;tools/**/*.js&quot;,
+    &quot;reason&quot;: &quot;Build script passes constant commands only; no external input reaches child_process&quot;,
+    &quot;owner&quot;: &quot;platform&quot;,
+    &quot;expires&quot;: &quot;2027-06-30&quot;
+  },
+  {
+    &quot;fingerprint&quot;: &quot;0123456789abcdef0123456789abcdef&quot;,
+    &quot;reason&quot;: &quot;Reviewed false positive: SHA-1 used for non-cryptographic cache key&quot;
+  }
 ]</code></pre></div>
-<p>A suppression hides only the locations it matches. Suppressed locations are counted in the report, listed in <code>findings.json</code> and marked <code>suppressions</code> in SARIF.</p>
+<p>A suppression hides only the locations it matches (by <code>fingerprint</code>, or by <code>rule</code> + <code>path</code> file, folder prefix, or glob). Entries with an <code>expires</code> date (<code>YYYY-MM-DD</code>) in the past are ignored. Suppressed locations are counted in the report, listed under <code>suppressed</code> in <code>findings.json</code>, and marked <code>suppressions</code> in SARIF.</p>
+<p>List active and expired entries any time:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre tabindex="0"><code class="language-bash">archsutra suppressions .</code></pre></div>
+<h3 id="archsutraignore"><code>.archsutraignore</code><a class="anchor" href="#archsutraignore" aria-label="Link to this section">#</a></h3>
+<p>Add a <code>.archsutraignore</code> file at the repository root (one glob per line, <code>#</code> comments allowed; <code>!</code> negations are ignored) to exclude generated or third-party paths from scanning altogether, the same way <code>--exclude</code> does:</p>
+<div class="code"><button class="copy" type="button" aria-label="Copy code">Copy</button><pre tabindex="0"><code class="language-gitignore"># Generated OpenAPI client; reviewed in its upstream repository
+src/generated/**</code></pre></div>
 <h2 id="limits-and-coverage">Limits and coverage<a class="anchor" href="#limits-and-coverage" aria-label="Link to this section">#</a></h2>
 <p>When a limit is reached, files are taken folder by folder in turn, so every folder is sampled. The report lists folders that were not fully scanned and the first skipped paths. <code>node_modules</code>, <code>vendor</code>, <code>dist</code> and similar are skipped; <code>bin</code>, <code>build</code>, <code>out</code>, <code>obj</code> and <code>target</code> are skipped only when a project file or <code>.gitignore</code> shows they are output.</p>
 <h2 id="code-scanning-github">Code scanning (GitHub)<a class="anchor" href="#code-scanning-github" aria-label="Link to this section">#</a></h2>
@@ -109,7 +126,7 @@ steps:
   - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
     with:
       sarif_file: arch-report/findings.sarif</code></pre></div></article><nav class="pn" aria-label="Previous and next page"><a class="prev" href="05-user-guide.html"><small>Previous</small><span>User guide</span></a><a class="next" href="07-security-privacy-legal.html"><small>Next</small><span>Security, privacy and legal</span></a></nav><p class="edit"><a href="https://github.com/shahvatsalofficial/archsutra-ai/edit/main/docs/handbook/06-cli-reference.md" rel="noopener">Edit this page on GitHub</a></p></main>
-  <aside class="rail"><nav class="toc" aria-label="On this page"><p class="nav-title">On this page</p><ul><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#options">Options</a></li><li class="l2"><a href="#exit-codes">Exit codes</a></li><li class="l2"><a href="#output-files-from-export">Output files from export</a></li><li class="l2"><a href="#examples">Examples</a></li><li class="l2"><a href="#environment">Environment</a></li><li class="l2"><a href="#network">Network</a></li><li class="l2"><a href="#files-created-in-your-project">Files created in your project</a></li><li class="l2"><a href="#suppressions">Suppressions</a></li><li class="l2"><a href="#limits-and-coverage">Limits and coverage</a></li><li class="l2"><a href="#code-scanning-github">Code scanning (GitHub)</a></li></ul></nav></aside>
+  <aside class="rail"><nav class="toc" aria-label="On this page"><p class="nav-title">On this page</p><ul><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#options">Options</a></li><li class="l2"><a href="#exit-codes">Exit codes</a></li><li class="l2"><a href="#output-files-from-export">Output files from export</a></li><li class="l2"><a href="#examples">Examples</a></li><li class="l2"><a href="#environment">Environment</a></li><li class="l2"><a href="#network">Network</a></li><li class="l2"><a href="#files-created-in-your-project">Files created in your project</a></li><li class="l2"><a href="#suppressions">Suppressions</a></li><li class="l3"><a href="#archsutrasuppressjson">.archsutra/suppress.json</a></li><li class="l3"><a href="#archsutraignore">.archsutraignore</a></li><li class="l2"><a href="#limits-and-coverage">Limits and coverage</a></li><li class="l2"><a href="#code-scanning-github">Code scanning (GitHub)</a></li></ul></nav></aside>
 </div>
 <footer class="footer">
   <div class="footer-inner">
