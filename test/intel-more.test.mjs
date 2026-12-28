@@ -277,6 +277,45 @@ test('AS-DK-005 reports info when Dockerfile lacks HEALTHCHECK and stays quiet w
   assert.equal(fpRes.findings.some((f) => f.rule === 'AS-DK-005'), false);
 });
 
+test('AS-CI-005 and AS-CI-006 flag unpinned branch/tag uses refs in workflows and composite actions and ignore SHA/local/docker refs', () => {
+  const composite = '.github/actions/build/action.yml';
+  const hits = scanCicd(composite, [
+    'name: build',
+    'runs:',
+    '  using: composite',
+    '  steps:',
+    '    - uses: actions/checkout@main',
+    '    - uses: actions/setup-node@v4',
+    '    - uses: actions/cache@ABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD',
+    '    - uses: ./local-action',
+    '    - uses: docker://alpine:3.20',
+  ]);
+  const branchHits = hits.filter((h) => h.rule === 'AS-CI-005');
+  const tagHits = hits.filter((h) => h.rule === 'AS-CI-006');
+  assert.equal(branchHits.length, 1);
+  assert.equal(branchHits[0].line, 5);
+  assert.equal(tagHits.length, 1);
+  assert.equal(tagHits[0].line, 6);
+
+  const reusableHits = scanCicd('.github/workflows/call.yml', [
+    'on: push',
+    'permissions:',
+    '  contents: read',
+    'jobs:',
+    '  call:',
+    '    uses: org/repo/.github/workflows/reusable.yml@v2',
+  ]);
+  assert.equal(reusableHits.some((h) => h.rule === 'AS-CI-006'), true);
+
+  const drafts = cicdDrafts(new Map([
+    ['AS-CI-005', [{ path: composite, startLine: 5, kind: 'observed', excerpt: branchHits[0].excerpt }]],
+    ['AS-CI-006', [{ path: composite, startLine: 6, kind: 'observed', excerpt: tagHits[0].excerpt }]],
+  ]));
+  assert.equal(drafts.length, 2);
+  assert.equal(drafts.find((d) => d.rule === 'AS-CI-005')?.severity, 'high');
+  assert.equal(drafts.find((d) => d.rule === 'AS-CI-006')?.severity, 'low');
+});
+
 test('AS-CI-001 detects pull_request_target PR head checkouts and builds a critical draft', () => {
   const wf = '.github/workflows/pr.yml';
   const tpLines = [
