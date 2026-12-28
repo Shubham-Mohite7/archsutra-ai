@@ -205,6 +205,7 @@ function publicWebPort(lines: string[], i: number): boolean {
 }
 
 const isWebPort = (p: string): boolean => p === '80' || p === '443';
+const SENSITIVE_PORT = /^(?:22|23|445|1433|1521|2375|2376|3306|3389|5432|5900|6379|9200|11211|27017)$/;
 
 /**
  * Detect publicly exposed non-web ports in Kubernetes Service and Ingress manifests.
@@ -286,10 +287,9 @@ function scanK8sPublicExposure(lines: string[], mask: boolean[]): number[] {
         const pm = /\b(?:number|servicePort):\s*(\d+)\b|(?:^-\s*|^|[\s{,])port:\s*(\d+)\b/.exec(e.trimmed);
         if (pm) ports.push({ port: pm[1] ?? pm[2], idx: e.idx });
       }
-      if (!cidrRestricted && ports.length > 0 && !ports.every((p) => isWebPort(p.port))) {
-        const bad = ports.find((p) => !isWebPort(p.port));
-        if (bad) hits.push(bad.idx);
-      }
+      // An Ingress serves only 80/443 to the public; a backend port such as 8080 is internal. Flag admin and data ports only.
+      const bad = ports.find((p) => SENSITIVE_PORT.test(p.port));
+      if (!cidrRestricted && bad) hits.push(bad.idx);
     }
   }
   return hits;

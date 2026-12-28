@@ -387,6 +387,12 @@ test('AS-IAC-001 is port-aware for Kubernetes Service and Ingress (public 443 al
     '                name: web',
     '                port:',
     '                  number: 443',
+    '          - path: /app',
+    '            backend:',
+    '              service:',
+    '                name: app',
+    '                port:',
+    '                  number: 8080',
     '',
   ].join('\n'));
   const safeRes = await runAudit(safe);
