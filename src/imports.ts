@@ -9,6 +9,8 @@ export function moduleForImport(spec: string, moduleNames: Set<string>): string 
       if (moduleNames.has(cand) && (best === undefined || cand.length > best.length)) best = cand;
     }
   }
+  // `use crate::beta::Item` ends in an item, not a module: try again without the last segment.
+  if (best === undefined && /^crate::\w+::/.test(spec)) return moduleForImport(spec.replace(/::\w*$/, ''), moduleNames);
   return best;
 }
 

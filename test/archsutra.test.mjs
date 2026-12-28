@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { runAudit } from '../dist/audit.js';
 import { buildMap } from '../dist/map.js';
+import { moduleForImport } from '../dist/imports.js';
 import { diffFindings } from '../dist/drift.js';
 import { redact, detectSecrets } from '../dist/redact.js';
 import { safeJoin, walk } from '../dist/fsutil.js';
@@ -324,6 +325,21 @@ test('precision fixes from the real-world evaluation (each label from docs/proof
   assert.ok(!hits.some((h) => h.startsWith('AS-IAC-001')));
   await put(r, 'infra/ssh.tf', 'resource "x" "ssh" {\n  from_port = 22\n  to_port = 22\n  cidr_blocks = ["0.0.0.0/0"]\n}\n');
   assert.ok((await runAudit(r)).findings.some((f) => f.rule === 'AS-IAC-001'));
+  await rm(r, { recursive: true, force: true });
+});
+
+test('Rust use crate::module::Item edges report module cycles', async () => {
+  const r = await tmp('rust-cycle');
+  await put(r, 'Cargo.toml', '[package]\nname = "x"\n');
+  await put(r, 'src/lib.rs', 'mod alpha;\nmod beta;\n');
+  await put(r, 'src/alpha/mod.rs', 'use crate::beta::B;\npub struct A;\n');
+  await put(r, 'src/beta/mod.rs', 'use crate::alpha::A;\npub struct B;\n');
+  const m = await buildMap(r);
+  assert.ok(m.cycles.some((c) => c.includes('src/alpha') && c.includes('src/beta')));
+  const nested = new Set(['src/a', 'src/a/b']);
+  assert.equal(moduleForImport('crate::a::b', nested), 'src/a/b', 'a nested module keeps its full path');
+  assert.equal(moduleForImport('crate::a::b::Item', nested), 'src/a/b');
+  assert.equal(moduleForImport('crate::a::', nested), 'src/a');
   await rm(r, { recursive: true, force: true });
 });
 
