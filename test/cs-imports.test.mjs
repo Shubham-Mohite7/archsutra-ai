@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { runAudit } from '../dist/audit.js';
+import { importSpecs } from '../dist/imports.js';
 import { buildMap } from '../dist/map.js';
 
 async function put(root, rel, content) {
@@ -55,4 +56,11 @@ test('C# using graph ignores using resource statements', async () => {
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('C# using accepts the global:: qualifier', () => {
+  for (const line of ['using X = global::App.Beta;', 'global using global::App.Beta;']) {
+    assert.deepEqual(importSpecs('.cs', line, 'a.cs'), ['App.Beta']);
+  }
+  assert.deepEqual(importSpecs('.cs', 'using var x = new Object();', 'a.cs'), []);
 });
