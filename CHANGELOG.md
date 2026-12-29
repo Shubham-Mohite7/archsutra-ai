@@ -7,6 +7,9 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
 ### Security
 - Fixed CodeQL findings: two slow path checks, a slow version-string regex, and two check-then-use file races in `import-rules`.
 
+### Fixed
+- Go module edges come only from `import` statements and blocks, not from any quoted string with a `/`. Thanks @Shubham-Mohite7.
+
 ### Repository
 - Scorecard floor raised to 7.6.
 - One required check (`ci-gate`), rulesets kept as code with a drift check, a stricter Dependabot policy with a `needs-human` label and weekly summary, immutable releases, SHA pinning required for actions.

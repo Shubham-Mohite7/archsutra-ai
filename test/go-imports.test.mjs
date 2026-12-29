@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { runAudit } from '../dist/audit.js';
+import { goImportSpecs } from '../dist/imports.js';
 import { buildMap } from '../dist/map.js';
 
 async function put(root, rel, content) {
@@ -62,4 +63,13 @@ test('Go import graph ignores quoted strings with slashes outside import stateme
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('Go import blocks survive ")" in comments and ";" separated specs', () => {
+  const specs = (src) => goImportSpecs(src.split('\n'), src.split('\n').map(() => false)).map((x) => x.spec);
+  assert.deepEqual(specs('import (\n\t"a/x" // driver (postgres)\n\t"a/y"\n)'), ['a/x', 'a/y']);
+  assert.deepEqual(specs('import ( // third party (x)\n\t"a/y"\n)'), ['a/y']);
+  assert.deepEqual(specs('import (\n\t"a/x" /* (old) */\n\t"a/y"\n)'), ['a/x', 'a/y']);
+  assert.deepEqual(specs('import ("a/x"; "a/y")'), ['a/x', 'a/y']);
+  assert.deepEqual(specs('import (\n\t"a/y"\n)\nconst s = "a/z"'), ['a/y']);
 });

@@ -29,23 +29,23 @@ export function goImportSpecs(lines: string[], cmask: boolean[]): Array<{ line: 
   for (let i = 0; i < lines.length; i++) {
     if (cmask[i]) continue;
     const text = lines[i];
-    if (inBlock) {
-      const m = GO_BLOCK_ENTRY.exec(text);
-      if (m && m[1].includes('/')) out.push({ line: i + 1, text, spec: m[1] });
-      if (text.includes(')')) inBlock = false;
-      continue;
+    // Import paths never contain comment markers, so drop comments before looking for ")".
+    let code = text.replace(/\/\*.*?\*\/|\/\/.*$/g, '');
+    if (!inBlock) {
+      const single = GO_SINGLE_IMPORT.exec(code);
+      if (single) {
+        if (single[1].includes('/')) out.push({ line: i + 1, text, spec: single[1] });
+        continue;
+      }
+      if (!GO_BLOCK_START.test(code)) continue;
+      code = code.slice(code.indexOf('(') + 1);
     }
-    const single = GO_SINGLE_IMPORT.exec(text);
-    if (single) {
-      if (single[1].includes('/')) out.push({ line: i + 1, text, spec: single[1] });
-      continue;
+    const close = code.indexOf(')');
+    for (const part of (close < 0 ? code : code.slice(0, close)).split(';')) {
+      const entry = GO_BLOCK_ENTRY.exec(part);
+      if (entry && entry[1].includes('/')) out.push({ line: i + 1, text, spec: entry[1] });
     }
-    if (GO_BLOCK_START.test(text)) {
-      const afterOpen = text.slice(text.indexOf('(') + 1);
-      const inline = GO_BLOCK_ENTRY.exec(afterOpen);
-      if (inline && inline[1].includes('/')) out.push({ line: i + 1, text, spec: inline[1] });
-      if (!text.includes(')')) inBlock = true;
-    }
+    inBlock = close < 0;
   }
   return out;
 }
