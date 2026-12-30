@@ -18,7 +18,7 @@ const GO_SINGLE_IMPORT = /^\s*import\s+(?:[A-Za-z_.]\w*\s+)?"([^"]+)"/;
 const GO_BLOCK_START = /^\s*import\s*\(/;
 const GO_BLOCK_ENTRY = /^\s*(?:[A-Za-z_.]\w*\s+)?"([^"]+)"/;
 const DOT_IMPORT = /^\s*import\s+(?:static\s+)?([A-Za-z_][\w.]*)/;
-const CS_USING = /^\s*using\s+(?:static\s+)?([A-Za-z_][\w.]*)\s*;/;
+const CS_USING = /^\s*(?:global\s+)?using\s+(?:static\s+|[A-Za-z_]\w*\s*=\s*)?(?:global::)?([A-Za-z_][\w.]*)\s*;/;
 const RUST_USE = /^\s*(?:pub\s+)?use\s+([A-Za-z_][\w:]*)/;
 const RUST_MOD = /^\s*(?:pub\s+)?mod\s+([A-Za-z_][\w]*)\s*;/;
 

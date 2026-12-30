@@ -2,10 +2,16 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.8.8 - 2026-12-30
+
+### Fixed
+- C# module edges now include `global using`, `using Alias = Namespace;` and `global::` names. Thanks @Shubham-Mohite7.
+
+## 0.8.7 - 2026-12-30
 
 ### Security
 - Fixed CodeQL findings: two slow path checks, a slow version-string regex, and two check-then-use file races in `import-rules`.
+- Development only: `minimatch` raised to 11.0.25 (GHSA-p9q2-3w37-w9wr). The published package has no runtime dependencies.
 
 ### Fixed
 - Go module edges come only from `import` statements and blocks, not from any quoted string with a `/`. Thanks @Shubham-Mohite7.
@@ -20,7 +26,6 @@ All notable changes follow [Semantic Versioning](https://semver.org/).
 - Java and Kotlin module cycles are found through class-level imports such as `import com.x.beta.B;`. All-caps package segments stay part of the package. Thanks @jay23606.
 
 ### Repository
-- Scorecard floor raised to 7.6.
 - Repository only: Dependabot npm patch and minor updates auto-merge after the required checks pass.
 
 ## 0.8.5 - 2026-12-29
