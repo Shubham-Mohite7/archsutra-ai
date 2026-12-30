@@ -73,3 +73,9 @@ test('Go import blocks survive ")" in comments and ";" separated specs', () => {
   assert.deepEqual(specs('import ("a/x"; "a/y")'), ['a/x', 'a/y']);
   assert.deepEqual(specs('import (\n\t"a/y"\n)\nconst s = "a/z"'), ['a/y']);
 });
+
+test('many unclosed comment openers on one line stay fast', () => {
+  const started = Date.now();
+  assert.deepEqual(goImportSpecs(['/*a'.repeat(100000)], [false]), []);
+  assert.ok(Date.now() - started < 5000);
+});

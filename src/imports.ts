@@ -30,7 +30,8 @@ export function goImportSpecs(lines: string[], cmask: boolean[]): Array<{ line: 
     if (cmask[i]) continue;
     const text = lines[i];
     // Import paths never contain comment markers, so drop comments before looking for ")".
-    let code = text.replace(/\/\*.*?\*\/|\/\/.*$/g, '');
+    // An unclosed /* takes the rest of the line, so the regex never rescans it (linear time).
+    let code = text.replace(/\/\/[\s\S]*|\/\*[\s\S]*?(?:\*\/|$)/g, '');
     if (!inBlock) {
       const single = GO_SINGLE_IMPORT.exec(code);
       if (single) {
