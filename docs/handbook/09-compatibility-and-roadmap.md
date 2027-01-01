@@ -94,7 +94,7 @@ Still open:
 - Independent audit is not done. The scope page is [independent-audit-scope.md](../assurance/independent-audit-scope.md).
 - The marketing page on shahvatsal.com was not updated for 0.6.0 through 0.8.9.
 - `HEALTHCHECK NONE` still satisfies `AS-DK-005`. The rule checks the final stage, and `NONE` counts as a check.
-- Scorecard floor is 7.2. The last quoted public score is **7.2 / 10** on `7910068` (2026-12-13). This docs release did not remeasure it. Gold is not claimed. Required approving reviews stay off so one maintainer is not locked out. Code-Review stays 0 for that reason.
+- Scorecard floor is 7.6 (see [`docs/proof/scorecard-floor.json`](../proof/scorecard-floor.json), commit `47b333c`, 2026-12-29; `Code-Review` floor is 2). Higher scores are not claimed. Gold is not claimed. Required approving reviews stay off so one maintainer is not locked out.
 - v1.0 is not released. npm provenance on tagged releases has shipped since 0.2.0.
 - Formal trademark search and lawyer review are not done. `NOTICE` states the Apache-2.0 license and that the name ArchSutra is not a registered trademark.
 - `design`, `review`, `threat-model`, `modernize`, and `cost` write starters. Undecided sections stay `unknown`.
