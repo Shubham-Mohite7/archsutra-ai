@@ -164,3 +164,43 @@ AS-SEC-005#002  high  SQL built by string concatenation or interpolation
 3. Add `--fail-on high` to CI after the baseline is clean.
 4. Re-run after major refactors; compare findings by rule ID.
 5. Never treat a clean report as a security sign-off.
+
+### Baseline workflow (`baseline create|update` and `--fail-on-new`)
+
+Use a baseline file to fail CI only when new finding locations appear (or when a baseline location changes severity) at or above `--fail-on`:
+
+- `archsutra baseline create [path]` writes `.archsutra/baseline.json` (or `--baseline <file>`) and refuses to overwrite an existing file.
+- `archsutra baseline update [path]` refreshes the baseline file with the current findings.
+- `archsutra audit [path] --fail-on-new [--fail-on <severity>] [--baseline <file>]` exits `1` only for locations not in the baseline (or with a changed severity) at `--fail-on` or above.
+
+Add `--dry-run` to `baseline create` or `baseline update` to preview what would be written without modifying disk.
+
+#### Smoke example
+
+Starting from a clean directory containing a `Dockerfile` with `FROM node:22` and `CMD ["node", "server.js"]`:
+
+```sh
+# 1. Record the initial baseline (2 existing locations: AS-OPS-003, AS-DK-005).
+archsutra baseline create .
+# -> Wrote <dir>/.archsutra/baseline.json (2 location(s)). Commit it, then gate with: archsutra audit . --fail-on-new
+# exit 0
+
+# 2. Gate against the baseline with no changes.
+archsutra audit . --fail-on-new --fail-on info
+# -> 0 location(s) not in the baseline.
+# exit 0
+
+# 3. Change CMD to shell form (`CMD node server.js`), introducing AS-DK-006.
+archsutra audit . --fail-on-new --fail-on info
+# -> 1 location(s) not in the baseline.
+# exit 1
+
+# 4. Accept the updated state into the baseline and re-check.
+archsutra baseline update .
+# -> Wrote <dir>/.archsutra/baseline.json (3 location(s)). Commit it, then gate with: archsutra audit . --fail-on-new
+# exit 0
+
+archsutra audit . --fail-on-new --fail-on info
+# -> 0 location(s) not in the baseline.
+# exit 0
+```
